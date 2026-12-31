@@ -1,0 +1,18 @@
+{
+  "name": "@product/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "check": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "@solidjs/router": "2.0.1",
+    "@solidjs/web": "2.0.5",
+    "solid-js": "2.0.5"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "3.0.1"
+  }
+}

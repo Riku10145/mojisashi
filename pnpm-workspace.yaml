@@ -1,0 +1,30 @@
+packages:
+  - apps/*
+  - packages/*
+
+requiredScripts:
+  - check
+
+catalog:
+  valibot: 1.6.0
+
+# 7 days, in minutes. See docs/adr/0003-prefer-mechanical-guards.md.
+minimumReleaseAge: 10080
+
+# cf brings workerd, whose install script the deploy does not need.
+allowBuilds:
+  workerd: false
+
+strictPeerDependencies: true
+verifyDepsBeforeRun: false
+overrides:
+  vite@*: npm:@voidzero-dev/vite-plus-core@8.4.2000
+  vitest@*: 5.1.2
+permissions:
+  "@solidjs/web":
+    skills: false
+  solid-js:
+    skills:
+      - solid-2.0
+      - solid-2.0-cheatsheet
+      - reactivity-diagnostics

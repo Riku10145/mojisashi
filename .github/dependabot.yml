@@ -1,0 +1,25 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    # apps/web/scripts/cloudflare-output.ts needs these three to move together (ADR 0009).
+    ignore:
+      - dependency-name: cf
+      - dependency-name: "@cloudflare/config"
+      - dependency-name: "@cloudflare/build-output-utils"
+    groups:
+      dependencies:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        update-types: [minor, patch]

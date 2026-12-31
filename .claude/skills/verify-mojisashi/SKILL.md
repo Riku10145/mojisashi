@@ -5,14 +5,14 @@ description: mojisashi の2つのページ（文字数を数える / と、テ�
 
 # mojisashi をブラウザで確かめる
 
-mojisashi は、サーバーで何もしないサイトです。ページは、文字数を数える `/` と、テスト用の文章を作る `/dummy-text/` の2つです（ADR 0020）。使う人が触るのはブラウザのページだけです。このスキルは、`bun run build` で書き出した `dist/` を Playwright の Chromium で開き、使う人と同じ操作で機能を動かします。
+mojisashi は、サーバーで何もしないサイトです。ページは、文字数を数える `/` と、テスト用の文章を作る `/dummy-text/` の2つです（ADR 0020）。使う人が触るのはブラウザのページだけです。このスキルは、`pnpm run build` で書き出した `dist/` を Playwright の Chromium で開き、使う人と同じ操作で機能を動かします。
 
-ページは本物のサーバーから配りません。Playwright が `https://mojisashi.test/` への要求を受け取り、`dist/` のファイルを返します。そのとき `public/_headers` の CSP をそのまま付けます。CSP が本番と同じなので、CSP に止められるコードはここでも止まります。`https://mojisashi.test/` 以外への要求は、すべて止めて記録します。
+ページは本物のサーバーから配りません。Playwright が `https://mojisashi.test/` への要求を受け取り、`dist/` のファイルを返します。そのとき `apps/web/public/_headers` の CSP をそのまま付けます。CSP が本番と同じなので、CSP に止められるコードはここでも止まります。`https://mojisashi.test/` 以外への要求は、すべて止めて記録します。
 
 ## Launch
 
-1. `bun install` で依存を入れます。クラウドのセッションで `DNSResolveFailed` が出たら、registry.npmjs.org がプロキシを通っていません。`NO_PROXY=localhost,127.0.0.1 no_proxy=localhost,127.0.0.1 bun install` で入れ直します。
-2. `bun run build` でページを書き出します。最後に `dist/ の N 個のファイルは、決めた設定のビルドと一致します` と出たら、使える状態です。この行が出ずに失敗したら、確かめる前にビルドを直します。
+1. `.node-version` の版の Node.js で、`pnpm install --frozen-lockfile` を動かして依存を入れます。
+2. `pnpm run build` でページを書き出します。最後に `dist/ の N 個のファイルは、決めた設定のビルドと一致します` と出たら、使える状態です。この行が出ずに失敗したら、確かめる前にビルドを直します。
 
 サーバーは立てません。止めるものもありません。`dist/` はチェックアウトの中に書かれます。同じチェックアウトで2つの確認を同時に動かすと、ビルドが互いを書き換えます。同時に動かすときは、`git worktree add` で別のフォルダを作ります。
 
@@ -21,16 +21,16 @@ mojisashi は、サーバーで何もしないサイトです。ページは、�
 確かめる前と、結果がおかしいときに、次を動かします。どれも読むだけです。
 
 ```bash
-for page in index.html dummy-text/index.html; do test -f "dist/$page" && echo "dist/$page あり" || echo "dist/$page なし: bun run build"; done
+for page in index.html dummy-text/index.html; do test -f "apps/web/dist/$page" && echo "dist/$page あり" || echo "dist/$page なし: pnpm run build"; done
 ```
 
-ページは `scripts/pages.ts` に並んでいます。ページを足したら、この行にも足します。
+ページは `apps/web/scripts/pages.ts` に並んでいます。ページを足したら、この行にも足します。
 
 ```bash
-find src public scripts index.html dummy-text vite.config.ts package.json bun.lock tsconfig*.json -newer dist/index.html | head
+(cd apps/web && find src public scripts index.html dummy-text vite.config.ts package.json ../../pnpm-lock.yaml tsconfig*.json -newer dist/index.html | head)
 ```
 
-何か出たら、`dist/` がソースより古いので、`bun run build` をやり直します。
+何か出たら、`dist/` がソースより古いので、`pnpm run build` をやり直します。
 
 ```bash
 NODE_PATH=/opt/node-tools/node_modules node -e "require('playwright'); console.log('playwright あり')"
@@ -42,7 +42,7 @@ NODE_PATH=/opt/node-tools/node_modules node -e "require('playwright'); console.l
 
 スクラッチパッドを `$SCRATCH` とします。
 
-1. 道具を取り出します。リポジトリには JavaScript のファイルを置けない（`guards/files.ts`）ので、道具は [driver.md](driver.md) のコードブロックにあります。
+1. 道具を取り出します。リポジトリには JavaScript のファイルを置けない（`apps/web/guards/files.ts`）ので、道具は [driver.md](driver.md) のコードブロックにあります。
 
    ```bash
    awk '/^```js drive.mjs$/{f=1;next} /^```$/{f=0} f' .claude/skills/verify-mojisashi/driver.md > "$SCRATCH/drive.mjs"
@@ -54,10 +54,10 @@ NODE_PATH=/opt/node-tools/node_modules node -e "require('playwright'); console.l
    awk '/^```js scenario$/{f=1;next} /^```$/{f=0} f' .claude/skills/verify-mojisashi/features/count.md > "$SCRATCH/count.mjs"
    ```
 
-3. 動かします。引数は、リポジトリ、証拠を置くフォルダ、手順のファイルです。
+3. 動かします。引数は、アプリのフォルダ、証拠を置くフォルダ、手順のファイルです。
 
    ```bash
-   NODE_PATH=/opt/node-tools/node_modules node "$SCRATCH/drive.mjs" . "$SCRATCH/evidence/count" "$SCRATCH/count.mjs"
+   NODE_PATH=/opt/node-tools/node_modules node "$SCRATCH/drive.mjs" apps/web "$SCRATCH/evidence/count" "$SCRATCH/count.mjs"
    ```
 
    手順の1つずつに `PASS` か `FAIL` が出ます。最後の行が `ALL PASS` なら、終了コードは0です。
@@ -87,7 +87,7 @@ NODE_PATH=/opt/node-tools/node_modules node -e "require('playwright'); console.l
 
 確かめるときの決まりは次のとおりです。
 
-- 使う人の操作で動かします。React の state を直接書いたり、テスト用の入口を作ったりしません。
+- 使う人の操作で動かします。Solid の signal を直接書いたり、テスト用の入口を作ったりしません。
 - 操作のあとの状態を確かめます。最後の画面だけでなく、途中の値も `step` で記録します。
 - 見える結果だけでなく、残ってはいけないものも確かめます。文章が cookie や Web Storage や IndexedDB に残らないこと、再読み込みで文章が消えることは、`storage()` と `open()` で確かめます。
 - 期待する値は、仕様（`docs/features/`）から手で数えて書きます。ページが出した値を写しません。

@@ -1,9 +1,7 @@
 {
-  "files": [],
-  "references": [
-    { "path": "./tsconfig.platform.json" },
-    { "path": "./tsconfig.app.json" },
-    { "path": "./tsconfig.shell.json" },
-    { "path": "./tsconfig.node.json" }
-  ]
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["vite.config.ts", "scripts"]
 }

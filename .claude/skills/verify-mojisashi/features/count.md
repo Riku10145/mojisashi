@@ -12,6 +12,7 @@
 - `count-target-range` は、目標の文字数の欄の上に、はじめから「1から1,000,000までの整数」と出す。この範囲は2つめのラベルなので、欄の名前にも入る。目標の文字数が1から1,000,000の整数でないとき、差を出さず、欄の下に「1から1,000,000までの整数を入れてください」と出す。欄が空のときは出さない。欄に「間違い」の印（`aria-invalid`。画面では赤い枠と赤い文字）が付くのは、この文言が出ている間だけで、空の欄と範囲の中の数には付かない。全角の数字と、`1,000` のような桁区切りのカンマは受け付ける。
 - `count-copy` は、「文章をコピー」で文章の欄の中身をそのままコピーする。文章が空のときは押せない。文章を書き換えると「コピーしました」が消える。
 - `count-copy-layout` は、幅320pxと375pxで、コピーの結果の文言が出ても、文章の欄と「文章をコピー」のボタンの位置が変わらない。文言はボタンの左に出る。
+- `count-early` は、ページの JavaScript が届く前に入れた文章、目標の文字数、選んだ数え方を、届いたあとに数える（ADR 0024）。
 
 ## How to get to it (user POV)
 
@@ -25,7 +26,7 @@
 
 Preconditions:
 
-- `bun run build` が通り、`dist/` がソースより新しい。
+- `pnpm run build` が通り、`dist/` がソースより新しい。
 - 道具を `$SCRATCH/drive.mjs` に取り出してある。道具はクリップボードの読み書きを許している。
 
 確かめること:
@@ -42,6 +43,7 @@ Preconditions:
 - **書き換えると表示が消える。** 文章の最後に1文字足すと、「コピーしました」が消える。
 - **貼っても変わらない。** 欄を空にして貼ると、欄の中身がコピーした文章と同じになる。
 - **欄が動かない。** 幅320pxと375pxで、コピーできたときと、できなかったときの両方を試す。「コピーしました」や「コピーできませんでした」が出る前とあとで、文章の欄の上端の位置と、「文章をコピー」のボタンの位置が同じ。できなかったときは、`navigator.clipboard.writeText` を失敗するものに置き換えて試す。
+- **JavaScript より先に入れる。** JavaScript を2秒遅らせて `/` を開き、届く前に `こんにちは` と `3` を入れ、「空白と改行を含む文字数」を選ぶ。届いたあとに、欄の中身はそのままで、`5文字` と `2文字オーバー` が出る。
 
 ```js scenario
 export default async function ({ page, capture, step }) {
@@ -166,16 +168,34 @@ export default async function ({ page, capture, step }) {
     await capture(`count-copy-${width}`);
     await page.reload({ waitUntil: "load" });
   }
+
+  await page.route("**/assets/*.js", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    await route.fallback();
+  });
+  await page.reload({ waitUntil: "commit" });
+  await box.fill("こんにちは");
+  await target.fill("3");
+  await page.getByRole("radio", { name: "空白と改行を含む文字数" }).check();
+  step("count-early: typed before the script arrives", (await without.textContent()) === "0文字");
+  await page.getByText("2文字オーバー", { exact: true }).waitFor({ timeout: 10000 }).catch(() => undefined);
+  step(
+    "count-early: what was typed is kept and counted",
+    (await box.inputValue()) === "こんにちは" &&
+      (await without.textContent()) === "5文字" &&
+      (await gap.textContent()) === "2文字オーバー",
+    `${await box.inputValue()} / ${await without.textContent()}`,
+  );
 }
 ```
 
 ## Gotchas
 
-- 文字数の表示は `useDeferredValue` で少し遅れて変わります。`fill` の直後に読まず、期待する値が出るまで `waitFor` で待ちます。
-- `fill` で `\r\n` を入れても、ブラウザは入力欄の改行を `\n` にそろえます。Windows の改行が1文字になることは、`src/app/count/lib/count.test.ts` のテストで確かめます。
+- 文字数の表示は `afterTyping` で少し遅れて変わります。`fill` の直後に読まず、期待する値が出るまで `waitFor` で待ちます。
+- `fill` で `\r\n` を入れても、ブラウザは入力欄の改行を `\n` にそろえます。Windows の改行が1文字になることは、`apps/web/src/app/count/lib/count.test.ts` のテストで確かめます。
 - 文字数の `dd` には役割の名前がありません。`getByRole("definition")` の並び順（除いた文字数が先、含む文字数が後）に頼っています。数え方の並びを変えたら、ここも直します。
 - 目標の文字数が範囲の外のときは、差の行が空になり、欄の下に入れられる範囲が出ます。欄が空のときは、どちらも出ません。
-- 「間違い」の印は、欄の `aria-invalid` で確かめます。Mantine は同じ値から赤い枠と赤い文字を描くので、色を読まずに済みます。文言だけを確かめる手順では、印がいつも付いたままでも通ってしまいます（PR #58 で一度そうなりました）。
+- 「間違い」の印は、欄の `aria-invalid` で確かめます。CSS は同じ値から赤い枠と赤い文字を描くので、色を読まずに済みます。文言だけを確かめる手順では、印がいつも付いたままでも通ってしまいます（PR #58 で一度そうなりました）。
 - 「文章をコピー」の手順は、道具がクリップボードの読み書きを許していることに頼っています。許していないと「コピーできませんでした」が出ます。
 - `count-copy-layout` は、`writeText` を置き換えたページを再読み込みで元に戻します。この手順のあとに、コピーの手順を足すときは、再読み込みのあとに置きます。
 - コピーする文章には `\r` を入れません。`fill` で入れると `\n` にそろうので、コピーした中身と比べられません。
