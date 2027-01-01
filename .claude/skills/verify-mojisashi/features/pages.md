@@ -21,7 +21,7 @@ mojisashi のページは、文字数を数える `/` と、テスト用の文�
 
 Preconditions:
 
-- `bun run build` が通り、`dist/` がソースより新しい。
+- `pnpm run build` が通り、`dist/` がソースより新しい。
 - 道具を `$SCRATCH/drive.mjs` に取り出してある。
 
 確かめること:

@@ -1,19 +1,35 @@
-import { fileURLToPath } from "node:url";
-import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
-// Vite loads its config without TypeScript's resolution, so the import names the file.
-import { pages } from "./scripts/pages.ts";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { defineConfig } from "vite-plus";
+import { templatePackages } from "./scripts/scaffold.ts";
 
-// scripts/verify-dist.ts rebuilds the page with its own copy of these options and fails the build
-// when dist/ differs, so a change here must be made there too.
+const workspace = readFileSync(new URL("./pnpm-workspace.yaml", import.meta.url), "utf8");
+const inactive = templatePackages.test(workspace) ? [] : ["scaffolds/**"];
+
 export default defineConfig({
-  plugins: [react()],
-  build: {
-    assetsInlineLimit: 0,
-    // The polyfill calls fetch(), which connect-src 'none' refuses; one chunk needs no preload.
-    modulePreload: { polyfill: false },
-    rolldownOptions: {
-      input: pages.map(({ html }) => fileURLToPath(new URL(html, import.meta.url))),
+  fmt: {
+    // guard-probes/build/ holds pages that break the rules on purpose, byte for byte.
+    ignorePatterns: ["pnpm-lock.yaml", "**/*.md", ...inactive],
+    sortImports: { newlinesBetween: false },
+  },
+  lint: {
+    // guard-probes/ breaks the rules on purpose; apps/web/guards/probes.test.ts lints it.
+    ignorePatterns: ["apps/web/guard-probes/**", ...inactive],
+  },
+  test: {
+    include: ["scripts/**/*.test.ts"],
+  },
+  staged: {
+    "*": (files) => {
+      const diff = execFileSync("git", ["diff", "--name-only", "-z"], { encoding: "utf8" });
+      const unstaged = new Set(diff.split("\0").map((file) => resolve(file)));
+      const groups = Map.groupBy(files, (file) => (unstaged.has(resolve(file)) ? "" : "--fix"));
+
+      return Array.from(groups, ([fix, paths]) => {
+        const args = paths.map((path) => `'${path.replaceAll("'", `'"'"'`)}'`);
+        return `vp check --deny-warnings --no-error-on-unmatched-pattern ${fix} ${args.join(" ")}`;
+      });
     },
   },
 });

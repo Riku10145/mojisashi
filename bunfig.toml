@@ -1,3 +1,0 @@
-[install]
-# 7 days, in seconds. See docs/adr/0003-prefer-mechanical-guards.md.
-minimumReleaseAge = 604800

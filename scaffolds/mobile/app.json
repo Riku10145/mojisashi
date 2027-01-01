@@ -1,0 +1,7 @@
+{
+  "expo": {
+    "name": "Mobile",
+    "slug": "mobile",
+    "platforms": ["ios", "android"]
+  }
+}

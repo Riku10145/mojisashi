@@ -1,10 +1,10 @@
-# リンクのプレビューの画像（`public/og.png`）を作る
+# リンクのプレビューの画像（`apps/web/public/og.png`）を作る
 
-`public/og.png` は、X や Slack に URL を貼ったときにカードに出る画像です（#34、ADR 0015）。大きさは 1200×630 です。このファイルの HTML を Playwright の Chromium で開き、スクリーンショットを撮って作ります。
+`apps/web/public/og.png` は、X や Slack に URL を貼ったときにカードに出る画像です（#34、ADR 0015）。大きさは 1200×630 です。このファイルの HTML を Playwright の Chromium で開き、スクリーンショットを撮って作ります。
 
-画像には、ページの見出し（`文字数カウント`）と、数え方の説明が入っています。見出しや `<title>`、数え方を変えたら、下の HTML を直して作り直します。`index.html` と `dummy-text/index.html` の `og:image:alt` も、画像に合わせて直します。
+画像には、ページの見出し（`文字数カウント`）と、数え方の説明が入っています。見出しや `<title>`、数え方を変えたら、下の HTML を直して作り直します。`apps/web/index.html` と `apps/web/dummy-text/index.html` の `og:image:alt` も、画像に合わせて直します。
 
-リポジトリには JavaScript のファイルを置けない（`guards/files.ts`）ので、HTML とスクリプトはこのファイルのコードブロックに書いています。
+リポジトリには JavaScript のファイルを置けない（`apps/web/guards/files.ts`）ので、HTML とスクリプトはこのファイルのコードブロックに書いています。
 
 ## 作り方
 
@@ -13,7 +13,7 @@
 ```bash
 awk '/^```html og.html$/{f=1;next} /^```$/{f=0} f' docs/og-image.md > "$SCRATCH/og.html"
 awk '/^```js og.mjs$/{f=1;next} /^```$/{f=0} f' docs/og-image.md > "$SCRATCH/og.mjs"
-NODE_PATH=/opt/node-tools/node_modules node "$SCRATCH/og.mjs" "$SCRATCH/og.html" public/og.png
+NODE_PATH=/opt/node-tools/node_modules node "$SCRATCH/og.mjs" "$SCRATCH/og.html" apps/web/public/og.png
 ```
 
 `NODE_PATH` は、Playwright が入っている `node_modules` です。クラウドのコンテナでは `/opt/node-tools/node_modules` にあります。

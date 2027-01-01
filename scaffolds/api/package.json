@@ -1,0 +1,17 @@
+{
+  "name": "@product/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.ts",
+    "build": "vp pack src/server.ts --platform node --deps.always-bundle @product/contracts",
+    "start": "node dist/server.mjs",
+    "check": "tsc --noEmit && vp test run"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.11",
+    "@product/contracts": "workspace:*",
+    "hono": "5.0.1",
+    "valibot": "catalog:"
+  }
+}

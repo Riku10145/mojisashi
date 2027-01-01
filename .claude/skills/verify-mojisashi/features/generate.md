@@ -27,7 +27,7 @@
 
 Preconditions:
 
-- `bun run build` が通り、`dist/` がソースより新しい。
+- `pnpm run build` が通り、`dist/` がソースより新しい。
 - 道具を `$SCRATCH/drive.mjs` に取り出してある。道具はクリップボードの読み書きを許している。
 
 確かめること:
@@ -94,7 +94,7 @@ export default async function ({ page, open, capture, step }) {
     );
     step(
       `generate-shown: ${raw} says it shows only the start when longer than 500`,
-      (await note.count()) === (expected > 500 ? 1 : 0),
+      (await note.isVisible()) === expected > 500,
     );
     return copied;
   }

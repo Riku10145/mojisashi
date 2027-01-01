@@ -1,0 +1,12 @@
+{
+  "name": "@product/contracts",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "valibot": "catalog:"
+  }
+}
