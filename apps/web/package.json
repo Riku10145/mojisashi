@@ -12,23 +12,23 @@
     "check": "pnpm run typecheck && pnpm run lint && pnpm run test && pnpm run build"
   },
   "dependencies": {
-    "@solidjs/signals": "2.0.5",
+    "@solidjs/signals": "2.0.6",
     "@solidjs/web": "2.0.5",
-    "solid-js": "2.0.5"
+    "solid-js": "2.0.6"
   },
   "devDependencies": {
     "@cloudflare/build-output-utils": "0.9.10",
     "@cloudflare/config": "0.30.2",
     "@eslint/js": "10.0.1",
     "@solidjs/vite-plugin": "3.0.1",
-    "@types/node": "26.6.11",
-    "@typescript-eslint/utils": "8.72.1",
+    "@types/node": "26.6.12",
+    "@typescript-eslint/utils": "8.77.0",
     "cf": "1.0.0-beta.28",
-    "eslint": "10.14.0",
-    "eslint-plugin-jsx-a11y-x": "0.2.0",
-    "globals": "17.14.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-jsx-a11y-x": "0.2.1",
+    "globals": "17.15.1",
     "jiti": "2.7.0",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.72.1"
+    "typescript-eslint": "8.77.0"
   }
 }
